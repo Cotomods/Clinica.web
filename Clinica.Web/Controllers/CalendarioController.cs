@@ -1,3 +1,4 @@
+using Clinica.Domain.Constantes;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
 using Clinica.Web.Models;
@@ -23,7 +24,7 @@ public class CalendarioController : Controller
     }
 
     // GET: /Calendario
-    [Authorize(Roles = "Admin,Medico,Recepcionista")] // Medicos verán solo sus turnos en Fase 3 si filtramos por usuario
+    [Authorize(Roles = RolesSistema.CalendarioAcceso)]
     public async Task<IActionResult> Index(DateTime? fecha, int? medicoId, int? pacienteId)
     {
         var baseDate = (fecha ?? DateTime.Today).Date;
@@ -31,7 +32,7 @@ public class CalendarioController : Controller
         var lastDayOfMonth = firstDayOfMonth.AddMonths(1).AddDays(-1);
 
         bool medicoSinVinculo = false;
-        if (User.IsInRole("Medico"))
+        if (User.IsInRole(RolesSistema.Medico))
         {
             var user = await _userManager.GetUserAsync(User);
             if (user?.MedicoId != null)
@@ -91,7 +92,7 @@ public class CalendarioController : Controller
             .OrderBy(m => m.Apellido)
             .ThenBy(m => m.Nombre);
 
-        if (User.IsInRole("Medico") && medicoId.HasValue)
+        if (User.IsInRole(RolesSistema.Medico) && medicoId.HasValue)
         {
             medicosQuery = medicosQuery.Where(m => m.MedicoId == medicoId.Value);
         }
@@ -123,7 +124,7 @@ public class CalendarioController : Controller
     }
 
     // GET: /Calendario/Asignar/5
-    [Authorize(Roles = "Admin,Recepcionista")]
+    [Authorize(Roles = RolesSistema.AdministradorYRecepcion)]
     public async Task<IActionResult> Asignar(int id)
     {
         var turno = await _context.Turnos
@@ -166,7 +167,7 @@ public class CalendarioController : Controller
     // POST: /Calendario/Asignar
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,Recepcionista")]
+    [Authorize(Roles = RolesSistema.AdministradorYRecepcion)]
     public async Task<IActionResult> Asignar(AsignarTurnoViewModel model)
     {
         var turno = await _context.Turnos
@@ -214,7 +215,7 @@ public class CalendarioController : Controller
     }
 
     // GET: /Calendario/CambiarEstado/5
-    [Authorize(Roles = "Admin,Medico")]  // cambiar estados y generar consultas
+    [Authorize(Roles = RolesSistema.AdministradorYMedico)]
     public async Task<IActionResult> CambiarEstado(int id)
     {
         var turno = await _context.Turnos
@@ -227,7 +228,7 @@ public class CalendarioController : Controller
             return NotFound();
         }
 
-        if (User.IsInRole("Medico"))
+        if (User.IsInRole(RolesSistema.Medico))
         {
             var user = await _userManager.GetUserAsync(User);
             if (user?.MedicoId == null || turno.MedicoId != user.MedicoId.Value)
@@ -251,7 +252,7 @@ public class CalendarioController : Controller
     // POST: /Calendario/CambiarEstado
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,Medico")]  // cambiar estados y generar consultas
+    [Authorize(Roles = RolesSistema.AdministradorYMedico)]
     public async Task<IActionResult> CambiarEstado(CambiarEstadoTurnoViewModel model)
     {
         var turno = await _context.Turnos.FirstOrDefaultAsync(t => t.TurnoId == model.TurnoId);
@@ -260,7 +261,7 @@ public class CalendarioController : Controller
             return NotFound();
         }
 
-        if (User.IsInRole("Medico"))
+        if (User.IsInRole(RolesSistema.Medico))
         {
             var user = await _userManager.GetUserAsync(User);
             if (user?.MedicoId == null || turno.MedicoId != user.MedicoId.Value)

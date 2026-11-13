@@ -1,3 +1,4 @@
+using Clinica.Domain.Constantes;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
 using Clinica.Web.Models;
@@ -22,10 +23,10 @@ public class MedicosController : Controller
     }
 
     // GET: /Medicos
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> Index(string? searchTerm, int pageNumber = 1)
     {
-        const int pageSize = 20;
+        const int pageSize = ConfiguracionPaginacion.TamanoPaginaPredeterminado;
         ViewData["CurrentFilter"] = searchTerm;
 
         var query = _context.Medicos
@@ -43,12 +44,12 @@ public class MedicosController : Controller
             .OrderBy(m => m.Apellido)
             .ThenBy(m => m.Nombre);
 
-        var medicos = await PaginatedList<Medico>.CreateAsync(query, pageNumber, pageSize);
+        var medicos = await ListaPaginada<Medico>.CrearAsync(query, pageNumber, pageSize);
         return View(medicos);
     }
 
     // GET: /Medicos/Create
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public IActionResult Create()
     {
         return View(new MedicoCreateViewModel());
@@ -57,7 +58,7 @@ public class MedicosController : Controller
     // POST: /Medicos/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> Create(MedicoCreateViewModel model)
     {
         // Limpieza de datos
@@ -121,7 +122,7 @@ public class MedicosController : Controller
     }
 
     // GET: /Medicos/Edit/5
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> Edit(int id)
     {
         var medico = await _context.Medicos
@@ -148,7 +149,7 @@ public class MedicosController : Controller
     // POST: /Medicos/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> Edit(int id, MedicoEditViewModel model)
     {
         if (id != model.MedicoId)
@@ -226,7 +227,7 @@ public class MedicosController : Controller
     }
 
     // GET: /Medicos/Delete/5
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> Delete(int id)
     {
         var medico = await _context.Medicos
@@ -245,7 +246,7 @@ public class MedicosController : Controller
     // POST: /Medicos/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var medico = await _context.Medicos.FindAsync(id);
@@ -277,7 +278,7 @@ public class MedicosController : Controller
     // POST: /Medicos/DeleteMultiple
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> DeleteMultiple(int[] ids)
     {
         if (ids == null || ids.Length == 0)
@@ -313,7 +314,7 @@ public class MedicosController : Controller
     }
 
     // GET: /Medicos/GenerarTurnos/5
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> GenerarTurnos(int id)
     {
         var medico = await _context.Medicos.FindAsync(id);
@@ -338,7 +339,7 @@ public class MedicosController : Controller
     // POST: /Medicos/GenerarTurnos
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> GenerarTurnos(GenerarTurnosViewModel model)
     {
         var medico = await _context.Medicos.FindAsync(model.MedicoId);

@@ -1,3 +1,4 @@
+using Clinica.Domain.Constantes;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
 using Clinica.Web.Models;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Clinica.Web.Controllers;
 
-[Authorize(Roles = "Admin,Recepcionista,RecursosHumanos")]
+[Authorize(Roles = RolesSistema.GestionClinica)]
 public class ObrasSocialesController : Controller
 {
     private readonly ClinicaDbContext _context;
@@ -27,7 +28,7 @@ public class ObrasSocialesController : Controller
         const int pageSize = 10;
         var query = _context.ObrasSociales.AsNoTracking().OrderBy(o => o.Nombre);
         
-        var list = await PaginatedList<ObraSocial>.CreateAsync(query, pageNumber, pageSize);
+        var list = await ListaPaginada<ObraSocial>.CrearAsync(query, pageNumber, pageSize);
         return View(list);
     }
 
@@ -144,7 +145,7 @@ public class ObrasSocialesController : Controller
     }
 
     // GET: /ObrasSociales/Delete/5
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> Delete(int id)
     {
         var obraSocial = await _context.ObrasSociales
@@ -162,7 +163,7 @@ public class ObrasSocialesController : Controller
     // POST: /ObrasSociales/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var obraSocial = await _context.ObrasSociales.FindAsync(id);
@@ -194,7 +195,7 @@ public class ObrasSocialesController : Controller
     // POST: /ObrasSociales/DeleteMultiple
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> DeleteMultiple(int[] ids)
     {
         if (ids == null || ids.Length == 0)

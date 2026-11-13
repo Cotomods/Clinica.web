@@ -1,3 +1,5 @@
+using Clinica.Domain.Constantes;
+using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
 using Clinica.Web.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -6,7 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Clinica.Web.Controllers;
 
-[Authorize(Roles = "Admin")]
+/// <summary>
+/// Controlador para la visualización y auditoría de la bitácora de eventos del sistema.
+/// </summary>
+[Authorize(Roles = RolesSistema.Administrador)]
 public class BitacoraController : Controller
 {
     private readonly ClinicaDbContext _context;
@@ -19,7 +24,7 @@ public class BitacoraController : Controller
     // GET: /Bitacora
     public async Task<IActionResult> Index(string? searchTerm, int pageNumber = 1)
     {
-        const int pageSize = 20;
+        const int pageSize = ConfiguracionPaginacion.TamanoPaginaPredeterminado;
         ViewData["CurrentFilter"] = searchTerm;
 
         var query = _context.Bitacoras.AsNoTracking().AsQueryable();
@@ -35,8 +40,8 @@ public class BitacoraController : Controller
 
         query = query.OrderByDescending(b => b.Fecha);
 
-        var model = await PaginatedList<Clinica.Domain.Entities.Bitacora>
-            .CreateAsync(query, pageNumber, pageSize);
+        var model = await ListaPaginada<Bitacora>
+            .CrearAsync(query, pageNumber, pageSize);
 
         return View(model);
     }

@@ -1,3 +1,4 @@
+using Clinica.Domain.Constantes;
 using Clinica.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +15,7 @@ namespace Clinica.Web.Controllers;
 public class ApiController : Controller
 {
     private readonly ClinicaDbContext _context;
-    private const int PageSize = 20;
+    private const int TamanoPagina = ConfiguracionPaginacion.TamanoPaginaPredeterminado;
 
     public ApiController(ClinicaDbContext context)
     {
@@ -40,8 +41,8 @@ public class ApiController : Controller
         var items = await query
             .OrderBy(p => p.Apellido)
             .ThenBy(p => p.Nombre)
-            .Skip((page - 1) * PageSize)
-            .Take(PageSize)
+            .Skip((page - 1) * TamanoPagina)
+            .Take(TamanoPagina)
             .Select(p => new
             {
                 id = p.PacienteId,
@@ -53,7 +54,7 @@ public class ApiController : Controller
         return Json(new
         {
             results = items,
-            pagination = new { more = (page * PageSize) < total }
+            pagination = new { more = (page * TamanoPagina) < total }
         });
     }
 
@@ -79,8 +80,8 @@ public class ApiController : Controller
         var items = await query
             .OrderBy(m => m.Apellido)
             .ThenBy(m => m.Nombre)
-            .Skip((page - 1) * PageSize)
-            .Take(PageSize)
+            .Skip((page - 1) * TamanoPagina)
+            .Take(TamanoPagina)
             .Select(m => new
             {
                 id = m.MedicoId,
@@ -92,7 +93,7 @@ public class ApiController : Controller
         return Json(new
         {
             results = items,
-            pagination = new { more = (page * PageSize) < total }
+            pagination = new { more = (page * TamanoPagina) < total }
         });
     }
 }

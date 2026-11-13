@@ -1,3 +1,4 @@
+using Clinica.Domain.Constantes;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
 using Clinica.Web.Models;
@@ -25,10 +26,10 @@ public class PacientesController : Controller
     }
 
     // GET: /Pacientes
-    [Authorize(Roles = "Admin,Recepcionista,RecursosHumanos,Medico")]
+    [Authorize(Roles = RolesSistema.Todos)]
     public async Task<IActionResult> Index(string? searchTerm, int pageNumber = 1)
     {
-        const int pageSize = 20;
+        const int pageSize = ConfiguracionPaginacion.TamanoPaginaPredeterminado;
         ViewData["CurrentFilter"] = searchTerm;
 
         IQueryable<Paciente> query = _context.Pacientes.AsNoTracking();
@@ -45,7 +46,7 @@ public class PacientesController : Controller
         }
 
         // Si es médico, solo ve los pacientes asociados a sus consultas o turnos
-        if (User.IsInRole("Medico"))
+        if (User.IsInRole(RolesSistema.Medico))
         {
             var user = await _userManager.GetUserAsync(User);
             if (user?.MedicoId != null)
@@ -68,12 +69,12 @@ public class PacientesController : Controller
             .OrderBy(p => p.Apellido)
             .ThenBy(p => p.Nombre);
 
-        var pacientes = await PaginatedList<Paciente>.CreateAsync(query, pageNumber, pageSize);
+        var pacientes = await ListaPaginada<Paciente>.CrearAsync(query, pageNumber, pageSize);
         return View(pacientes);
     }
 
     // GET: /Pacientes/Create
-    [Authorize(Roles = "Admin,Recepcionista")]
+    [Authorize(Roles = RolesSistema.AdministradorYRecepcion)]
     public async Task<IActionResult> Create()
     {
         ViewData["ObraSocialId"] = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(
@@ -85,7 +86,7 @@ public class PacientesController : Controller
     // POST: /Pacientes/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,Recepcionista")]
+    [Authorize(Roles = RolesSistema.AdministradorYRecepcion)]
     public async Task<IActionResult> Create(Paciente paciente)
     {
         // Limpieza de datos
@@ -139,7 +140,7 @@ public class PacientesController : Controller
     }
 
     // GET: /Pacientes/Edit/5
-    [Authorize(Roles = "Admin,Recepcionista,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.GestionClinica)]
     public async Task<IActionResult> Edit(int id)
     {
         var paciente = await _context.Pacientes.FindAsync(id);
@@ -157,7 +158,7 @@ public class PacientesController : Controller
     // POST: /Pacientes/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,Recepcionista,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.GestionClinica)]
     public async Task<IActionResult> Edit(int id, Paciente paciente)
     {
         if (id != paciente.PacienteId)
@@ -217,7 +218,7 @@ public class PacientesController : Controller
     }
 
     // GET: /Pacientes/Delete/5
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> Delete(int id)
     {
         var paciente = await _context.Pacientes
@@ -235,7 +236,7 @@ public class PacientesController : Controller
     // POST: /Pacientes/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var paciente = await _context.Pacientes.FindAsync(id);
@@ -269,7 +270,7 @@ public class PacientesController : Controller
     // POST: /Pacientes/DeleteMultiple
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> DeleteMultiple(int[] ids)
     {
         if (ids == null || ids.Length == 0)
@@ -305,7 +306,7 @@ public class PacientesController : Controller
     }
 
     // GET: /Pacientes/HistoriaClinica/5
-    [Authorize(Roles = "Admin,Medico")]
+    [Authorize(Roles = RolesSistema.AdministradorYMedico)]
     public async Task<IActionResult> HistoriaClinica(
         int id,
         DateTime? fechaDesde,
@@ -330,7 +331,7 @@ public class PacientesController : Controller
             .AsQueryable();
 
         // Si es médico, solo ve sus propias consultas sobre ese paciente
-        if (User.IsInRole("Medico"))
+        if (User.IsInRole(RolesSistema.Medico))
         {
             var user = await _userManager.GetUserAsync(User);
             if (user?.MedicoId != null)
@@ -390,7 +391,7 @@ public class PacientesController : Controller
     }
 
     // GET: /Pacientes/HistoriaClinicaPdf/5
-    [Authorize(Roles = "Admin,Medico")]
+    [Authorize(Roles = RolesSistema.AdministradorYMedico)]
     public async Task<IActionResult> HistoriaClinicaPdf(
         int id,
         DateTime? fechaDesde,
@@ -412,7 +413,7 @@ public class PacientesController : Controller
             .Where(c => c.PacienteId == id)
             .AsQueryable();
 
-        if (User.IsInRole("Medico"))
+        if (User.IsInRole(RolesSistema.Medico))
         {
             var user = await _userManager.GetUserAsync(User);
             if (user?.MedicoId != null)

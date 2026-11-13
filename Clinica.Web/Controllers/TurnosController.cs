@@ -1,3 +1,4 @@
+using Clinica.Domain.Constantes;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
 using Clinica.Web.Models;
@@ -23,10 +24,10 @@ public class TurnosController : Controller
     }
 
     // GET: /Turnos
-    [Authorize(Roles = "Admin,Recepcionista,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.GestionClinica)]
     public async Task<IActionResult> Index(DateTime? fechaDesde, DateTime? fechaHasta, int? medicoId, int? pacienteId, int pageNumber = 1)
     {
-        const int pageSize = 20;
+        const int pageSize = ConfiguracionPaginacion.TamanoPaginaPredeterminado;
 
         var query = _context.Turnos
             .Include(t => t.Medico)
@@ -58,7 +59,7 @@ public class TurnosController : Controller
 
         query = query.OrderBy(t => t.FechaHoraInicio);
 
-        var turnos = await PaginatedList<Turno>.CreateAsync(query, pageNumber, pageSize);
+        var turnos = await ListaPaginada<Turno>.CrearAsync(query, pageNumber, pageSize);
 
         ViewBag.MedicoId = new SelectList(await _context.Medicos.AsNoTracking().ToListAsync(), "MedicoId", "Apellido", medicoId);
         ViewBag.PacienteId = new SelectList(await _context.Pacientes.AsNoTracking().ToListAsync(), "PacienteId", "Apellido", pacienteId);
@@ -70,7 +71,7 @@ public class TurnosController : Controller
     }
 
     // GET: /Turnos/Edit/5
-    [Authorize(Roles = "Admin,Recepcionista")]
+    [Authorize(Roles = RolesSistema.AdministradorYRecepcion)]
     public async Task<IActionResult> Edit(int id)
     {
         var turno = await _context.Turnos.FindAsync(id);
@@ -86,7 +87,7 @@ public class TurnosController : Controller
     // POST: /Turnos/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,Recepcionista")]
+    [Authorize(Roles = RolesSistema.AdministradorYRecepcion)]
     public async Task<IActionResult> Edit(int id, Turno turno)
     {
         if (id != turno.TurnoId)
@@ -157,7 +158,7 @@ public class TurnosController : Controller
     }
 
     // GET: /Turnos/Delete/5
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> Delete(int id)
     {
         var turno = await _context.Turnos
@@ -177,7 +178,7 @@ public class TurnosController : Controller
     // POST: /Turnos/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,RecursosHumanos")]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var turno = await _context.Turnos.FindAsync(id);

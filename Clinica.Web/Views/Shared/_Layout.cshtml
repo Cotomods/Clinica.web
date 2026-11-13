@@ -1,5 +1,6 @@
+@using Clinica.Domain.Constantes
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -39,7 +40,7 @@
                         <span class="sidebar-text">Inicio</span>
                     </a>
                 </li>
-                @if (User.IsInRole("Admin") || User.IsInRole("Recepcionista") || User.IsInRole("RecursosHumanos") || User.IsInRole("Medico"))
+                @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Recepcionista) || User.IsInRole(RolesSistema.RecursosHumanos) || User.IsInRole(RolesSistema.Medico))
                 {
                     <li class="nav-item">
                         <a asp-controller="Pacientes" asp-action="Index" class="nav-link text-white d-flex align-items-center px-3 py-2">
@@ -49,7 +50,7 @@
                     </li>
                 }
 
-                @if (User.IsInRole("Admin") || User.IsInRole("RecursosHumanos"))
+                @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.RecursosHumanos))
                 {
                     <li class="nav-item">
                         <a asp-controller="Medicos" asp-action="Index" class="nav-link text-white d-flex align-items-center px-3 py-2">
@@ -59,7 +60,7 @@
                     </li>
                 }
 
-                @if (User.IsInRole("Admin") || User.IsInRole("Medico") || User.IsInRole("Recepcionista"))
+                @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Medico) || User.IsInRole(RolesSistema.Recepcionista))
                 {
                     <li class="nav-item">
                         <a asp-controller="Calendario" asp-action="Index" class="nav-link text-white d-flex align-items-center px-3 py-2">
@@ -69,7 +70,7 @@
                     </li>
                 }
 
-                @if (User.IsInRole("Admin") || User.IsInRole("Recepcionista") || User.IsInRole("RecursosHumanos"))
+                @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.Recepcionista) || User.IsInRole(RolesSistema.RecursosHumanos))
                 {
                     <li class="nav-item">
                         <a asp-controller="Turnos" asp-action="Index" class="nav-link text-white d-flex align-items-center px-3 py-2">
@@ -85,17 +86,17 @@
                     </li>
                 }
 
-                @if (User.IsInRole("Admin") || User.IsInRole("RecursosHumanos"))
+                @if (User.IsInRole(RolesSistema.Administrador) || User.IsInRole(RolesSistema.RecursosHumanos))
                 {
                     <li class="nav-item">
-                        <a asp-controller="Users" asp-action="Index" class="nav-link text-white d-flex align-items-center px-3 py-2">
+                        <a asp-controller="Usuarios" asp-action="Index" class="nav-link text-white d-flex align-items-center px-3 py-2">
                             <i class="bi bi-people-fill me-2"></i>
                             <span class="sidebar-text">Usuarios</span>
                         </a>
                     </li>
                 }
 
-                @if (User.IsInRole("Admin"))
+                @if (User.IsInRole(RolesSistema.Administrador))
                 {
                     <li class="nav-item">
                         <a asp-controller="Bitacora" asp-action="Index" class="nav-link text-white d-flex align-items-center px-3 py-2">
@@ -131,7 +132,7 @@
 
             <footer class="border-top footer text-muted mt-auto">
                 <div class="container text-center py-2">
-                    &copy; 2026 - Clinica.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                    &copy; 2026 - Clinica.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
                 </div>
             </footer>
         </div>

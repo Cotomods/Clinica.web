@@ -1,3 +1,4 @@
+using Clinica.Domain.Constantes;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
 using Clinica.Web.Models;
@@ -9,7 +10,7 @@ using Clinica.Web.Services;
 
 namespace Clinica.Web.Controllers;
 
-[Authorize(Roles = "Admin,Medico")]
+[Authorize(Roles = RolesSistema.AdministradorYMedico)]
 public class ConsultasController : Controller
 {
     private readonly ClinicaDbContext _context;
@@ -62,7 +63,7 @@ public class ConsultasController : Controller
     public async Task<IActionResult> Edit(ConsultaMedicaEditViewModel model)
     {
         // Limpieza de datos
-        model.MotivoConsulta = model.MotivoConsulta?.Trim();
+        model.MotivoConsulta = model.MotivoConsulta?.Trim() ?? string.Empty;
         model.Anamnesis = model.Anamnesis?.Trim();
         model.ExamenFisico = model.ExamenFisico?.Trim();
         model.Indicaciones = model.Indicaciones?.Trim();
