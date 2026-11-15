@@ -55,6 +55,18 @@ builder.Services.AddControllersWithViews(options =>
 // Servicio de bitácora (auditoría)
 builder.Services.AddScoped<Clinica.Web.Services.IBitacoraService, Clinica.Web.Services.BitacoraService>();
 
+// Swagger / OpenAPI para documentación y pruebas de la API
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+    {
+        Title = "Clínica API",
+        Version = "v1",
+        Description = "API REST de Clínica Anahí para consumo del Frontend (React) y herramientas externas"
+    });
+});
+
 var app = builder.Build();
 
 // Inicializar base de datos (crear si no existe) + aplicar migraciones + seed de roles/usuario admin
@@ -84,6 +96,15 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
+// Habilitar Swagger y su interfaz web interactiva
+app.UseSwagger();
+app.UseSwaggerUI(c =>
+{
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Clínica API v1");
+    c.RoutePrefix = "swagger";
+});
+
 app.UseRouting();
 
 app.UseAuthentication();

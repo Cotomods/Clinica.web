@@ -10,6 +10,7 @@ namespace Clinica.Web.Controllers;
 /// Endpoints JSON para Select2 autocomplete.
 /// Devuelve resultados en formato { results: [{ id, text }], pagination: { more } }.
 /// </summary>
+[ApiController]
 [Authorize]
 [Route("api")]
 public class ApiController : Controller
