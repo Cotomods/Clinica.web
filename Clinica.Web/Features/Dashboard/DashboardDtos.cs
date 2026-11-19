@@ -1,8 +1,8 @@
 using Clinica.Domain.Entities;
 
-namespace Clinica.Web.Models.Api;
+namespace Clinica.Web.Features.Dashboard;
 
-public class TurnoResumenDto
+public class TurnoResumenDashboardDto
 {
     public int TurnoId { get; set; }
     public DateTime FechaHoraInicio { get; set; }
@@ -35,6 +35,6 @@ public class DashboardResponseDto
     public int PorcentajeOcupacion { get; set; }
     public DateTime FechaHoy { get; set; }
 
-    public List<TurnoResumenDto> TurnosHoy { get; set; } = new();
-    public List<TurnoResumenDto> ProximosTurnos { get; set; } = new();
+    public List<TurnoResumenDashboardDto> TurnosHoy { get; set; } = new();
+    public List<TurnoResumenDashboardDto> ProximosTurnos { get; set; } = new();
 }

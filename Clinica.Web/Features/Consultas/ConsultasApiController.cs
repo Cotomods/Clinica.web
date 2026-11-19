@@ -1,43 +1,13 @@
 using Clinica.Domain.Constantes;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
-using Clinica.Web.Models.Api;
+using Clinica.Web.Features.Common;
 using Clinica.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.ComponentModel.DataAnnotations;
 
-namespace Clinica.Web.Controllers.Api;
-
-public class ConsultaUpdateDto
-{
-    [Required(ErrorMessage = "El motivo de la consulta es obligatorio.")]
-    public string MotivoConsulta { get; set; } = string.Empty;
-
-    public string? Anamnesis { get; set; }
-    public string? ExamenFisico { get; set; }
-    public string? Indicaciones { get; set; }
-    public string? NotasInternas { get; set; }
-}
-
-public class DiagnosticoCreateDto
-{
-    public string? Codigo { get; set; }
-
-    [Required(ErrorMessage = "La descripción del diagnóstico es obligatoria.")]
-    public string Descripcion { get; set; } = string.Empty;
-}
-
-public class RecetaCreateDto
-{
-    [Required(ErrorMessage = "El medicamento es obligatorio.")]
-    public string Medicamento { get; set; } = string.Empty;
-
-    public string? Dosis { get; set; }
-    public string? Frecuencia { get; set; }
-    public string? Duracion { get; set; }
-}
+namespace Clinica.Web.Features.Consultas;
 
 /// <summary>
 /// API REST para la atención de consultas médicas, diagnósticos y recetas.
@@ -56,9 +26,6 @@ public class ConsultasApiController : ControllerBase
         _bitacora = bitacora;
     }
 
-    /// <summary>
-    /// Detalle de una consulta médica con paciente, médico, diagnósticos y recetas.
-    /// </summary>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetConsulta(int id)
     {
@@ -115,9 +82,6 @@ public class ConsultasApiController : ControllerBase
         });
     }
 
-    /// <summary>
-    /// Actualiza la información clínica y evolución de la consulta médica.
-    /// </summary>
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateConsulta(int id, [FromBody] ConsultaUpdateDto dto)
     {
@@ -148,9 +112,6 @@ public class ConsultasApiController : ControllerBase
         return Ok(ApiResponseDto.Ok("Consulta médica actualizada exitosamente."));
     }
 
-    /// <summary>
-    /// Agrega un diagnóstico a la consulta.
-    /// </summary>
     [HttpPost("{id:int}/diagnosticos")]
     public async Task<IActionResult> AddDiagnostico(int id, [FromBody] DiagnosticoCreateDto dto)
     {
@@ -172,9 +133,6 @@ public class ConsultasApiController : ControllerBase
         return Ok(ApiResponseDto.Ok("Diagnóstico agregado.", diag));
     }
 
-    /// <summary>
-    /// Elimina un diagnóstico de la consulta.
-    /// </summary>
     [HttpDelete("diagnosticos/{diagnosticoId:int}")]
     public async Task<IActionResult> DeleteDiagnostico(int diagnosticoId)
     {
@@ -187,9 +145,6 @@ public class ConsultasApiController : ControllerBase
         return Ok(ApiResponseDto.Ok("Diagnóstico eliminado."));
     }
 
-    /// <summary>
-    /// Agrega una receta o prescripción farmacológica a la consulta.
-    /// </summary>
     [HttpPost("{id:int}/recetas")]
     public async Task<IActionResult> AddReceta(int id, [FromBody] RecetaCreateDto dto)
     {
@@ -213,9 +168,6 @@ public class ConsultasApiController : ControllerBase
         return Ok(ApiResponseDto.Ok("Receta agregada.", receta));
     }
 
-    /// <summary>
-    /// Elimina una receta de la consulta.
-    /// </summary>
     [HttpDelete("recetas/{recetaId:int}")]
     public async Task<IActionResult> DeleteReceta(int recetaId)
     {

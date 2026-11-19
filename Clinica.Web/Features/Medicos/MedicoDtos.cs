@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Clinica.Web.Models.Api;
+namespace Clinica.Web.Features.Medicos;
 
 public class MedicoListDto
 {
@@ -28,16 +28,4 @@ public class MedicoCreateUpdateDto
     public string Matricula { get; set; } = string.Empty;
 
     public int? EspecialidadId { get; set; }
-}
-
-public class EspecialidadDto
-{
-    public int EspecialidadId { get; set; }
-    public string Nombre { get; set; } = string.Empty;
-}
-
-public class ConsultorioDto
-{
-    public int ConsultorioId { get; set; }
-    public string Nombre { get; set; } = string.Empty;
 }

@@ -1,12 +1,11 @@
 using Clinica.Domain.Constantes;
-using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
-using Clinica.Web.Models.Api;
+using Clinica.Web.Features.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace Clinica.Web.Controllers.Api;
+namespace Clinica.Web.Features.Bitacora;
 
 /// <summary>
 /// API REST para la consulta de la bitácora de auditoría del sistema.
@@ -52,9 +51,17 @@ public class BitacoraApiController : ControllerBase
         var items = await query
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
+            .Select(b => new BitacoraItemDto
+            {
+                BitacoraId = b.BitacoraId,
+                Usuario = b.Usuario,
+                Accion = b.Accion,
+                Detalle = b.Detalle,
+                Fecha = b.Fecha
+            })
             .ToListAsync();
 
-        return Ok(new PaginacionResultadoDto<Bitacora>
+        return Ok(new PaginacionResultadoDto<BitacoraItemDto>
         {
             Items = items,
             TotalCount = total,

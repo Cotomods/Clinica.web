@@ -1,9 +1,8 @@
 using Clinica.Domain.Entities;
-using System.ComponentModel.DataAnnotations;
 
-namespace Clinica.Web.Models.Api;
+namespace Clinica.Web.Features.Calendario;
 
-public class TurnoListDto
+public class CalendarioTurnoItemDto
 {
     public int TurnoId { get; set; }
     public DateTime FechaHoraInicio { get; set; }
@@ -19,31 +18,7 @@ public class TurnoListDto
 
     public int MedicoId { get; set; }
     public string MedicoNombre { get; set; } = string.Empty;
-
-    public int? ConsultorioId { get; set; }
     public string? ConsultorioNombre { get; set; }
-
-    public int? ConsultaMedicaId { get; set; }
-}
-
-public class AsignarTurnoDto
-{
-    [Required]
-    public int TurnoId { get; set; }
-
-    [Required]
-    public int PacienteId { get; set; }
-
-    [StringLength(200, ErrorMessage = "El motivo no puede superar los 200 caracteres.")]
-    public string? MotivoConsulta { get; set; }
-}
-
-public class CambiarEstadoDto
-{
-    [Required]
-    public EstadoTurno NuevoEstado { get; set; }
-
-    public string? MotivoConsulta { get; set; }
 }
 
 public class CalendarioDiaDto
@@ -55,7 +30,7 @@ public class CalendarioDiaDto
     public int TotalTurnos { get; set; }
     public int TurnosLibres { get; set; }
     public int TurnosAsignados => TotalTurnos - TurnosLibres;
-    public List<TurnoResumenDto> Turnos { get; set; } = new();
+    public List<CalendarioTurnoItemDto> Turnos { get; set; } = new();
 }
 
 public class CalendarioResponseDto

@@ -2,13 +2,12 @@ using Clinica.Domain.Constantes;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
 using Clinica.Infrastructure.Identity;
-using Clinica.Web.Models.Api;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace Clinica.Web.Controllers.Api;
+namespace Clinica.Web.Features.Dashboard;
 
 /// <summary>
 /// Endpoint para alimentar el panel principal con KPIs y turnos del día en React.
@@ -27,9 +26,6 @@ public class DashboardController : ControllerBase
         _userManager = userManager;
     }
 
-    /// <summary>
-    /// Retorna las métricas y turnos del día para el dashboard.
-    /// </summary>
     [HttpGet]
     public async Task<IActionResult> GetDashboard()
     {
@@ -46,7 +42,6 @@ public class DashboardController : ControllerBase
             .AsNoTracking()
             .Where(t => t.FechaHoraInicio.Date == hoy);
 
-        // Si el usuario logueado es médico, filtrar únicamente sus turnos
         if (User.IsInRole(RolesSistema.Medico))
         {
             var user = await _userManager.GetUserAsync(User);
@@ -65,7 +60,7 @@ public class DashboardController : ControllerBase
             .OrderBy(t => t.FechaHoraInicio)
             .ToListAsync();
 
-        var turnosHoyDto = listaTurnosHoy.Select(t => new TurnoResumenDto
+        var turnosHoyDto = listaTurnosHoy.Select(t => new TurnoResumenDashboardDto
         {
             TurnoId = t.TurnoId,
             FechaHoraInicio = t.FechaHoraInicio,

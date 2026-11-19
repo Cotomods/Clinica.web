@@ -2,45 +2,39 @@ using Clinica.Domain.Constantes;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
 using Clinica.Infrastructure.Identity;
+using Clinica.Web.Features.Common;
 using Clinica.Web.Models;
-using Clinica.Web.Models.Api;
 using Clinica.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace Clinica.Web.Controllers.Api;
+namespace Clinica.Web.Features.Turnos;
 
 /// <summary>
-/// API REST para la gestión de turnos y grilla de calendario.
+/// API REST para la gestión de turnos (listado, asignación, estados, generación).
 /// </summary>
 [ApiController]
 [Authorize]
-[Route("api")]
+[Route("api/turnos")]
 public class TurnosApiController : ControllerBase
 {
     private readonly ClinicaDbContext _context;
     private readonly ITurnosService _turnosService;
-    private readonly UserManager<ApplicationUser> _userManager;
     private readonly IBitacoraService _bitacora;
 
     public TurnosApiController(
         ClinicaDbContext context,
         ITurnosService turnosService,
-        UserManager<ApplicationUser> userManager,
         IBitacoraService bitacora)
     {
         _context = context;
         _turnosService = turnosService;
-        _userManager = userManager;
         _bitacora = bitacora;
     }
 
-    /// <summary>
-    /// Listado paginado de turnos con múltiples filtros.
-    /// </summary>
-    [HttpGet("turnos")]
+    [HttpGet]
     [Authorize(Roles = RolesSistema.GestionClinica)]
     public async Task<IActionResult> GetTurnos(
         [FromQuery] DateTime? fechaDesde,
@@ -120,10 +114,7 @@ public class TurnosApiController : ControllerBase
         });
     }
 
-    /// <summary>
-    /// Asigna un paciente a un turno que esté disponible.
-    /// </summary>
-    [HttpPost("turnos/asignar")]
+    [HttpPost("asignar")]
     [Authorize(Roles = RolesSistema.AdministradorYRecepcion)]
     public async Task<IActionResult> AsignarTurno([FromBody] AsignarTurnoDto dto)
     {
@@ -166,11 +157,7 @@ public class TurnosApiController : ControllerBase
         return Ok(ApiResponseDto.Ok("Turno asignado exitosamente al paciente."));
     }
 
-    /// <summary>
-    /// Cambia el estado de un turno (Atendido, Cancelado, Ausente, etc.).
-    /// Si pasa a Atendido, genera automáticamente la consulta médica.
-    /// </summary>
-    [HttpPut("turnos/{id:int}/estado")]
+    [HttpPut("{id:int}/estado")]
     [Authorize(Roles = RolesSistema.CalendarioAcceso)]
     public async Task<IActionResult> CambiarEstadoTurno(int id, [FromBody] CambiarEstadoDto dto)
     {
@@ -178,7 +165,6 @@ public class TurnosApiController : ControllerBase
 
         if (consultaId == null && dto.NuevoEstado != EstadoTurno.Disponible)
         {
-            // Validar si el turno existe
             var turno = await _context.Turnos.FindAsync(id);
             if (turno == null)
             {
@@ -194,10 +180,7 @@ public class TurnosApiController : ControllerBase
         return Ok(ApiResponseDto.Ok("Estado de turno actualizado.", new { ConsultaMedicaId = consultaId }));
     }
 
-    /// <summary>
-    /// Genera turnos masivos por rango de fechas y horarios para un médico.
-    /// </summary>
-    [HttpPost("turnos/generar")]
+    [HttpPost("generar")]
     [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> GenerarTurnos([FromBody] GenerarTurnosViewModel model)
     {
@@ -214,100 +197,5 @@ public class TurnosApiController : ControllerBase
             $"Generó {turnosCreados.Count} turnos para el médico ID: {model.MedicoId}");
 
         return Ok(ApiResponseDto.Ok($"Se generaron {turnosCreados.Count} turnos exitosamente.", new { Cantidad = turnosCreados.Count }));
-    }
-
-    /// <summary>
-    /// Retorna los turnos de todo un mes agrupados por día para la grilla visual de React.
-    /// </summary>
-    [HttpGet("calendario")]
-    [Authorize(Roles = RolesSistema.CalendarioAcceso)]
-    public async Task<IActionResult> GetCalendario(
-        [FromQuery] DateTime? fecha,
-        [FromQuery] int? medicoId,
-        [FromQuery] int? pacienteId)
-    {
-        var baseDate = (fecha ?? DateTime.Today).Date;
-        var primerDiaMes = new DateTime(baseDate.Year, baseDate.Month, 1);
-        var ultimoDiaMes = primerDiaMes.AddMonths(1).AddDays(-1);
-
-        // Si es médico, filtrar obligatoriamente por su propio ID
-        if (User.IsInRole(RolesSistema.Medico))
-        {
-            var user = await _userManager.GetUserAsync(User);
-            if (user?.MedicoId != null)
-            {
-                medicoId = user.MedicoId.Value;
-            }
-            else
-            {
-                return Ok(new CalendarioResponseDto
-                {
-                    Mes = primerDiaMes,
-                    MesNombre = primerDiaMes.ToString("MMMM yyyy"),
-                    MedicoIdSeleccionado = null,
-                    Dias = new List<CalendarioDiaDto>()
-                });
-            }
-        }
-
-        var query = _context.Turnos
-            .Include(t => t.Paciente)
-            .Include(t => t.Medico)
-            .Include(t => t.Consultorio)
-            .AsNoTracking()
-            .Where(t => t.FechaHoraInicio >= primerDiaMes && t.FechaHoraInicio < ultimoDiaMes.AddDays(1));
-
-        if (medicoId.HasValue)
-        {
-            query = query.Where(t => t.MedicoId == medicoId.Value);
-        }
-
-        if (pacienteId.HasValue)
-        {
-            query = query.Where(t => t.PacienteId == pacienteId.Value);
-        }
-
-        var turnosMes = await query.ToListAsync();
-
-        var dias = new List<CalendarioDiaDto>();
-        for (var dia = primerDiaMes; dia <= ultimoDiaMes; dia = dia.AddDays(1))
-        {
-            var turnosDelDia = turnosMes
-                .Where(t => t.FechaHoraInicio.Date == dia.Date)
-                .OrderBy(t => t.FechaHoraInicio)
-                .Select(t => new TurnoResumenDto
-                {
-                    TurnoId = t.TurnoId,
-                    FechaHoraInicio = t.FechaHoraInicio,
-                    FechaHoraFin = t.FechaHoraFin,
-                    Estado = t.Estado,
-                    MotivoConsulta = t.MotivoConsulta,
-                    PacienteId = t.PacienteId,
-                    PacienteNombre = t.Paciente != null ? $"{t.Paciente.Apellido} {t.Paciente.Nombre}" : null,
-                    MedicoId = t.MedicoId,
-                    MedicoNombre = t.Medico != null ? $"{t.Medico.Apellido} {t.Medico.Nombre}" : string.Empty,
-                    ConsultorioNombre = t.Consultorio?.Nombre
-                })
-                .ToList();
-
-            dias.Add(new CalendarioDiaDto
-            {
-                Fecha = dia,
-                EsMesActual = true,
-                TotalTurnos = turnosDelDia.Count,
-                TurnosLibres = turnosDelDia.Count(t => t.PacienteId == null),
-                Turnos = turnosDelDia
-            });
-        }
-
-        var resultado = new CalendarioResponseDto
-        {
-            Mes = primerDiaMes,
-            MesNombre = primerDiaMes.ToString("MMMM yyyy"),
-            MedicoIdSeleccionado = medicoId,
-            Dias = dias
-        };
-
-        return Ok(resultado);
     }
 }

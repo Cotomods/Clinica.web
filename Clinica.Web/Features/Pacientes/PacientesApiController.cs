@@ -2,17 +2,17 @@ using Clinica.Domain.Constantes;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
 using Clinica.Infrastructure.Identity;
-using Clinica.Web.Models.Api;
+using Clinica.Web.Features.Common;
 using Clinica.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace Clinica.Web.Controllers.Api;
+namespace Clinica.Web.Features.Pacientes;
 
 /// <summary>
-/// API REST para la gestión de pacientes e historias clínicas.
+/// Controlador API para la gestión de pacientes e historias clínicas.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -33,9 +33,6 @@ public class PacientesApiController : ControllerBase
         _bitacora = bitacora;
     }
 
-    /// <summary>
-    /// Obtiene el listado paginado de pacientes con filtro opcional de búsqueda.
-    /// </summary>
     [HttpGet]
     [Authorize(Roles = RolesSistema.Todos)]
     public async Task<IActionResult> GetPacientes(
@@ -84,20 +81,15 @@ public class PacientesApiController : ControllerBase
             })
             .ToListAsync();
 
-        var resultado = new PaginacionResultadoDto<PacienteListDto>
+        return Ok(new PaginacionResultadoDto<PacienteListDto>
         {
             Items = items,
             TotalCount = total,
             PageNumber = pageNumber,
             PageSize = pageSize
-        };
-
-        return Ok(resultado);
+        });
     }
 
-    /// <summary>
-    /// Obtiene el detalle completo de un paciente por su ID.
-    /// </summary>
     [HttpGet("{id:int}")]
     [Authorize(Roles = RolesSistema.Todos)]
     public async Task<IActionResult> GetPacienteById(int id)
@@ -131,9 +123,6 @@ public class PacientesApiController : ControllerBase
         return Ok(detalle);
     }
 
-    /// <summary>
-    /// Registra un nuevo paciente en el sistema.
-    /// </summary>
     [HttpPost]
     [Authorize(Roles = RolesSistema.AdministradorYRecepcion)]
     public async Task<IActionResult> CreatePaciente([FromBody] PacienteCreateUpdateDto dto)
@@ -179,9 +168,6 @@ public class PacientesApiController : ControllerBase
         return CreatedAtAction(nameof(GetPacienteById), new { id = paciente.PacienteId }, paciente);
     }
 
-    /// <summary>
-    /// Actualiza los datos de un paciente existente.
-    /// </summary>
     [HttpPut("{id:int}")]
     [Authorize(Roles = RolesSistema.GestionClinica)]
     public async Task<IActionResult> UpdatePaciente(int id, [FromBody] PacienteCreateUpdateDto dto)
@@ -231,9 +217,6 @@ public class PacientesApiController : ControllerBase
         return Ok(ApiResponseDto.Ok("Paciente actualizado correctamente."));
     }
 
-    /// <summary>
-    /// Elimina un paciente si no tiene turnos o consultas activas.
-    /// </summary>
     [HttpDelete("{id:int}")]
     [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> DeletePaciente(int id)
@@ -269,9 +252,6 @@ public class PacientesApiController : ControllerBase
         return Ok(ApiResponseDto.Ok("Paciente eliminado con éxito."));
     }
 
-    /// <summary>
-    /// Retorna la historia clínica completa del paciente (consultas, diagnósticos y recetas).
-    /// </summary>
     [HttpGet("{id:int}/historia-clinica")]
     [Authorize(Roles = RolesSistema.AdministradorYMedico)]
     public async Task<IActionResult> GetHistoriaClinica(

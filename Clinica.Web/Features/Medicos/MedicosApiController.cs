@@ -1,16 +1,16 @@
 using Clinica.Domain.Constantes;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
-using Clinica.Web.Models.Api;
+using Clinica.Web.Features.Common;
 using Clinica.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace Clinica.Web.Controllers.Api;
+namespace Clinica.Web.Features.Medicos;
 
 /// <summary>
-/// API REST para la administración de médicos, especialidades y consultorios.
+/// API REST para la gestión de profesionales médicos.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -26,9 +26,6 @@ public class MedicosApiController : ControllerBase
         _bitacora = bitacora;
     }
 
-    /// <summary>
-    /// Retorna el listado de médicos con paginación y búsqueda opcional.
-    /// </summary>
     [HttpGet]
     public async Task<IActionResult> GetMedicos(
         [FromQuery] string? searchTerm,
@@ -80,9 +77,6 @@ public class MedicosApiController : ControllerBase
         });
     }
 
-    /// <summary>
-    /// Detalle de un médico por su ID.
-    /// </summary>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetMedicoById(int id)
     {
@@ -107,9 +101,6 @@ public class MedicosApiController : ControllerBase
         });
     }
 
-    /// <summary>
-    /// Crea un nuevo profesional médico.
-    /// </summary>
     [HttpPost]
     [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> CreateMedico([FromBody] MedicoCreateUpdateDto dto)
@@ -146,9 +137,6 @@ public class MedicosApiController : ControllerBase
         return CreatedAtAction(nameof(GetMedicoById), new { id = medico.MedicoId }, medico);
     }
 
-    /// <summary>
-    /// Actualiza los datos de un médico.
-    /// </summary>
     [HttpPut("{id:int}")]
     [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> UpdateMedico(int id, [FromBody] MedicoCreateUpdateDto dto)
@@ -187,9 +175,6 @@ public class MedicosApiController : ControllerBase
         return Ok(ApiResponseDto.Ok("Médico actualizado exitosamente."));
     }
 
-    /// <summary>
-    /// Elimina un médico si no tiene turnos o consultas asignadas.
-    /// </summary>
     [HttpDelete("{id:int}")]
     [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
     public async Task<IActionResult> DeleteMedico(int id)
@@ -218,74 +203,5 @@ public class MedicosApiController : ControllerBase
             $"Médico: {medico.Apellido} {medico.Nombre} (ID: {id})");
 
         return Ok(ApiResponseDto.Ok("Médico eliminado correctamente."));
-    }
-}
-
-/// <summary>
-/// Endpoints auxiliares para selectores de especialidades y consultorios.
-/// </summary>
-[ApiController]
-[Authorize]
-[Route("api")]
-public class CatalogosApiController : ControllerBase
-{
-    private readonly ClinicaDbContext _context;
-
-    public CatalogosApiController(ClinicaDbContext context)
-    {
-        _context = context;
-    }
-
-    /// <summary>
-    /// Listado de todas las especialidades médicas.
-    /// </summary>
-    [HttpGet("especialidades")]
-    public async Task<IActionResult> GetEspecialidades()
-    {
-        var especialidades = await _context.Especialidades
-            .AsNoTracking()
-            .OrderBy(e => e.Nombre)
-            .Select(e => new EspecialidadDto
-            {
-                EspecialidadId = e.EspecialidadId,
-                Nombre = e.Nombre
-            })
-            .ToListAsync();
-
-        return Ok(especialidades);
-    }
-
-    /// <summary>
-    /// Listado de todos los consultorios físicos disponibles.
-    /// </summary>
-    [HttpGet("consultorios")]
-    public async Task<IActionResult> GetConsultorios()
-    {
-        var consultorios = await _context.Consultorios
-            .AsNoTracking()
-            .OrderBy(c => c.Nombre)
-            .Select(c => new ConsultorioDto
-            {
-                ConsultorioId = c.ConsultorioId,
-                Nombre = c.Nombre
-            })
-            .ToListAsync();
-
-        return Ok(consultorios);
-    }
-
-    /// <summary>
-    /// Listado de obras sociales para selectores.
-    /// </summary>
-    [HttpGet("obras-sociales/catalogo")]
-    public async Task<IActionResult> GetObrasSocialesCatalogo()
-    {
-        var obras = await _context.ObrasSociales
-            .AsNoTracking()
-            .OrderBy(o => o.Nombre)
-            .Select(o => new { o.ObraSocialId, o.Nombre, o.Codigo })
-            .ToListAsync();
-
-        return Ok(obras);
     }
 }

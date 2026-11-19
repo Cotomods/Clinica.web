@@ -1,16 +1,16 @@
 using Clinica.Infrastructure.Data;
 using Clinica.Infrastructure.Identity;
-using Clinica.Web.Models.Api;
+using Clinica.Web.Features.Common;
 using Clinica.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace Clinica.Web.Controllers.Api;
+namespace Clinica.Web.Features.Autenticacion;
 
 /// <summary>
-/// Controlador de autenticación y estado de sesión para el frontend React.
+/// Controlador de autenticación y estado de sesión.
 /// </summary>
 [ApiController]
 [Route("api/auth")]
@@ -33,9 +33,6 @@ public class AuthController : ControllerBase
         _bitacora = bitacora;
     }
 
-    /// <summary>
-    /// Inicia sesión con correo y contraseña.
-    /// </summary>
     [HttpPost("login")]
     [AllowAnonymous]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
@@ -94,9 +91,6 @@ public class AuthController : ControllerBase
         return Ok(ApiResponseDto.Ok("Inicio de sesión exitoso.", perfil));
     }
 
-    /// <summary>
-    /// Obtiene los datos del usuario actualmente autenticado en la sesión.
-    /// </summary>
     [HttpGet("me")]
     public async Task<IActionResult> GetCurrentUser()
     {
@@ -133,9 +127,6 @@ public class AuthController : ControllerBase
         return Ok(ApiResponseDto.Ok("Usuario autenticado.", perfil));
     }
 
-    /// <summary>
-    /// Cierra la sesión activa del usuario.
-    /// </summary>
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {

@@ -1,24 +1,13 @@
 using Clinica.Domain.Constantes;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
-using Clinica.Web.Models.Api;
+using Clinica.Web.Features.Common;
 using Clinica.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.ComponentModel.DataAnnotations;
 
-namespace Clinica.Web.Controllers.Api;
-
-public class ObraSocialCreateUpdateDto
-{
-    [Required(ErrorMessage = "El nombre es obligatorio.")]
-    [StringLength(150, ErrorMessage = "El nombre no puede superar los 150 caracteres.")]
-    public string Nombre { get; set; } = string.Empty;
-
-    [StringLength(20, ErrorMessage = "El código no puede superar los 20 caracteres.")]
-    public string? Codigo { get; set; }
-}
+namespace Clinica.Web.Features.ObrasSociales;
 
 /// <summary>
 /// API REST para la administración de obras sociales.
