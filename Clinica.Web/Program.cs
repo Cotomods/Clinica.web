@@ -77,6 +77,11 @@ builder.Services.AddSwaggerGen(options =>
         Version = "v1",
         Description = "API REST de Clínica Anahí para consumo del Frontend (React) y herramientas externas"
     });
+    // Solo documentar endpoints de la API REST (rutas que inicien con /api)
+    options.DocInclusionPredicate((docName, apiDesc) =>
+    {
+        return apiDesc.RelativePath != null && apiDesc.RelativePath.StartsWith("api", StringComparison.OrdinalIgnoreCase);
+    });
 });
 
 var app = builder.Build();

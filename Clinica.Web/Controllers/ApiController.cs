@@ -12,7 +12,8 @@ namespace Clinica.Web.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
-[Route("api")]
+[ApiExplorerSettings(IgnoreApi = true)]
+[Route("api/select2")]
 public class ApiController : Controller
 {
     private readonly ClinicaDbContext _context;
