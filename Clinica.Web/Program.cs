@@ -55,6 +55,18 @@ builder.Services.AddControllersWithViews(options =>
 // Servicio de bitácora (auditoría)
 builder.Services.AddScoped<Clinica.Web.Services.IBitacoraService, Clinica.Web.Services.BitacoraService>();
 
+// Configurar CORS para permitir que el cliente React (Vite) se comunique con la API en desarrollo
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowViteDev", policy =>
+    {
+        policy.WithOrigins("http://localhost:3000", "http://localhost:5173")
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
+
 // Swagger / OpenAPI para documentación y pruebas de la API
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -107,8 +119,12 @@ app.UseSwaggerUI(c =>
 
 app.UseRouting();
 
+app.UseCors("AllowViteDev");
+
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapControllers();
 
 // Ruta corta para el calendario de turnos: /Calendario
 app.MapControllerRoute(
@@ -127,6 +143,9 @@ app.MapGet("/Identity/Account/Register", () => Results.NotFound());
 app.MapPost("/Identity/Account/Register", () => Results.NotFound());
 app.MapGet("/Identity/Account/ForgotPassword", () => Results.NotFound());
 app.MapPost("/Identity/Account/ForgotPassword", () => Results.NotFound());
+
+// Soporte para cliente SPA (React) en /app o fallback general
+app.MapFallbackToFile("app/{*path:nonfile}", "app/index.html");
 
 app.Run();
 
