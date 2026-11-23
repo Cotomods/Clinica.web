@@ -21,7 +21,7 @@ jobs:
 
     - name: Inyectar Cadena de Conexión de Producción
       run: |
-        cat << 'EOF' > Clinica.Web/appsettings.Production.json
+        cat << 'EOF' > Clinica.Back/Clinica.Web/appsettings.Production.json
         {
           "ConnectionStrings": {
             "ClinicaDb": "${{ secrets.PROD_DB_CONNECTION }}"
@@ -37,10 +37,10 @@ jobs:
         EOF
 
     - name: Restaurar dependencias
-      run: dotnet restore Clinica.Web/Clinica.Web.csproj
+      run: dotnet restore Clinica.Back/Clinica.Web/Clinica.Web.csproj
 
     - name: Compilar (Publish Self-Contained 32-bits)
-      run: dotnet publish Clinica.Web/Clinica.Web.csproj -c Release -r win-x86 --self-contained true -o ./publish
+      run: dotnet publish Clinica.Back/Clinica.Web/Clinica.Web.csproj -c Release -r win-x86 --self-contained true -o ./publish
 
     - name: Configurar web.config para diagnóstico en DonWeb
       run: |

@@ -20,7 +20,7 @@ export default defineConfig({
     }
   },
   build: {
-    outDir: '../Clinica.Web/wwwroot/app',
+    outDir: '../Clinica.Back/Clinica.Web/wwwroot/app',
     emptyOutDir: true,
   }
 })
