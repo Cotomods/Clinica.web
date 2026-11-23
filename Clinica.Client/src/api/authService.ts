@@ -17,7 +17,7 @@ export const authService = {
   },
 
   getCurrentUser: async (): Promise<ApiResponse<UsuarioAutenticado>> => {
-    const response = await api.get<ApiResponse<UsuarioAutenticado>>('/auth/user');
+    const response = await api.get<ApiResponse<UsuarioAutenticado>>('/auth/me');
     return response.data;
   },
 };

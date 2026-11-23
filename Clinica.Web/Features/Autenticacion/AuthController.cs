@@ -92,6 +92,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpGet("me")]
+    [HttpGet("user")]
     public async Task<IActionResult> GetCurrentUser()
     {
         var user = await _userManager.GetUserAsync(User);

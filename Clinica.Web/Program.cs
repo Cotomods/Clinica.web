@@ -39,6 +39,26 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        }
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
 
 builder.Services.AddRazorPages();
@@ -215,6 +235,16 @@ static void SeedIdentity(RoleManager<IdentityRole> roleManager, UserManager<Appl
 
         var result = userManager.CreateAsync(adminUser, adminPassword).GetAwaiter().GetResult();
         if (result.Succeeded)
+        {
+            userManager.AddToRoleAsync(adminUser, RolesSistema.Administrador).GetAwaiter().GetResult();
+        }
+    }
+    else
+    {
+        // Asegurar que la contraseña coincida con la configuración
+        var token = userManager.GeneratePasswordResetTokenAsync(adminUser).GetAwaiter().GetResult();
+        userManager.ResetPasswordAsync(adminUser, token, adminPassword).GetAwaiter().GetResult();
+        if (!userManager.IsInRoleAsync(adminUser, RolesSistema.Administrador).GetAwaiter().GetResult())
         {
             userManager.AddToRoleAsync(adminUser, RolesSistema.Administrador).GetAwaiter().GetResult();
         }

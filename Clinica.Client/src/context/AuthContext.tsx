@@ -66,7 +66,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const hasRole = (...roles: string[]): boolean => {
     if (!user || !user.roles) return false;
-    return roles.some((role) => user.roles.includes(role));
+    const normalizedUserRoles = user.roles.map((r) => (r === 'Admin' ? 'Administrador' : r));
+    return roles.some(
+      (role) =>
+        user.roles.includes(role) ||
+        normalizedUserRoles.includes(role) ||
+        (role === 'Administrador' && user.roles.includes('Admin')) ||
+        (role === 'Admin' && user.roles.includes('Administrador'))
+    );
   };
 
   return (
