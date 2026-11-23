@@ -63,17 +63,23 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddRazorPages();
 
-// Exigir usuario autenticado por defecto en controladores MVC
+// Exigir usuario autenticado por defecto en controladores MVC y serializar Enums como string en la API
 builder.Services.AddControllersWithViews(options =>
 {
     var policy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
         .Build();
     options.Filters.Add(new AuthorizeFilter(policy));
+}).AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+    options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
 });
 
-// Servicio de bitácora (auditoría)
+// Servicio de bitácora (auditoría) y turnos
 builder.Services.AddScoped<Clinica.Web.Services.IBitacoraService, Clinica.Web.Services.BitacoraService>();
+builder.Services.AddScoped<Clinica.Web.Services.ITurnosService, Clinica.Web.Services.TurnosService>();
 
 // Configurar CORS para permitir que el cliente React (Vite) se comunique con la API en desarrollo
 builder.Services.AddCors(options =>
@@ -129,9 +135,8 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
+    app.UseHttpsRedirection();
 }
-
-app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 // Habilitar Swagger y su interfaz web interactiva

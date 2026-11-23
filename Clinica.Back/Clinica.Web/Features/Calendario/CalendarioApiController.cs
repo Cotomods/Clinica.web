@@ -1,4 +1,5 @@
 using Clinica.Domain.Constantes;
+using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
 using Clinica.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authorization;
@@ -115,5 +116,80 @@ public class CalendarioApiController : ControllerBase
         };
 
         return Ok(resultado);
+    }
+
+    /// <summary>
+    /// Retorna los turnos formateados para consumo del calendario visual interactivo.
+    /// </summary>
+    [HttpGet("eventos")]
+    public async Task<IActionResult> GetEventos(
+        [FromQuery] DateTime? start,
+        [FromQuery] DateTime? end,
+        [FromQuery] int? medicoId)
+    {
+        var desde = start ?? DateTime.Today.AddDays(-15);
+        var hasta = end ?? DateTime.Today.AddDays(30);
+
+        var query = _context.Turnos
+            .Include(t => t.Paciente)
+            .Include(t => t.Medico).ThenInclude(m => m.Especialidad)
+            .Include(t => t.Consultorio)
+            .AsNoTracking()
+            .Where(t => t.FechaHoraInicio >= desde && t.FechaHoraInicio <= hasta);
+
+        if (User.IsInRole(RolesSistema.Medico))
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user?.MedicoId != null)
+            {
+                medicoId = user.MedicoId.Value;
+            }
+        }
+
+        if (medicoId.HasValue)
+        {
+            query = query.Where(t => t.MedicoId == medicoId.Value);
+        }
+
+        var turnos = await query.ToListAsync();
+
+        var eventos = turnos.Select(t =>
+        {
+            var color = t.Estado switch
+            {
+                EstadoTurno.Disponible => "#28a745",
+                EstadoTurno.Reservado => "#ffc107",
+                EstadoTurno.Confirmado => "#0d6efd",
+                EstadoTurno.Atendido => "#20c997",
+                EstadoTurno.Cancelado => "#dc3545",
+                EstadoTurno.Ausente => "#6c757d",
+                _ => "#6c757d"
+            };
+
+            var textColor = (t.Estado == EstadoTurno.Reservado) ? "#000000" : "#ffffff";
+            var pacienteNombre = t.Paciente != null ? $"{t.Paciente.Apellido} {t.Paciente.Nombre}" : "Disponible";
+            var medicoNombre = t.Medico != null ? $"{t.Medico.Apellido} {t.Medico.Nombre}" : "Sin asignar";
+            var espNombre = t.Medico?.Especialidad != null ? t.Medico.Especialidad.Nombre : "General";
+
+            return new
+            {
+                id = t.TurnoId,
+                title = $"{t.FechaHoraInicio:HH:mm} - {pacienteNombre} ({t.Estado})",
+                start = t.FechaHoraInicio.ToString("yyyy-MM-ddTHH:mm:ss"),
+                end = t.FechaHoraFin.ToString("yyyy-MM-ddTHH:mm:ss"),
+                color = color,
+                textColor = textColor,
+                extendedProps = new
+                {
+                    estado = t.Estado.ToString(),
+                    paciente = pacienteNombre,
+                    medico = medicoNombre,
+                    especialidad = espNombre,
+                    motivo = t.MotivoConsulta ?? string.Empty
+                }
+            };
+        });
+
+        return Ok(eventos);
     }
 }

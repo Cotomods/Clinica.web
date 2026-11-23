@@ -2,6 +2,7 @@ using Clinica.Domain.Constantes;
 using Clinica.Domain.Entities;
 using Clinica.Infrastructure.Data;
 using Clinica.Infrastructure.Identity;
+using Clinica.Web.Features.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -112,6 +113,6 @@ public class DashboardController : ControllerBase
             ProximosTurnos = proximosTurnosDto
         };
 
-        return Ok(resultado);
+        return Ok(ApiResponseDto.Ok("Dashboard cargado.", resultado));
     }
 }

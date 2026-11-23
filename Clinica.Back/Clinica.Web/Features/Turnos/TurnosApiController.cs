@@ -23,19 +23,22 @@ public class TurnosApiController : ControllerBase
     private readonly ClinicaDbContext _context;
     private readonly ITurnosService _turnosService;
     private readonly IBitacoraService _bitacora;
+    private readonly UserManager<ApplicationUser> _userManager;
 
     public TurnosApiController(
         ClinicaDbContext context,
         ITurnosService turnosService,
-        IBitacoraService bitacora)
+        IBitacoraService bitacora,
+        UserManager<ApplicationUser> userManager)
     {
         _context = context;
         _turnosService = turnosService;
         _bitacora = bitacora;
+        _userManager = userManager;
     }
 
     [HttpGet]
-    [Authorize(Roles = RolesSistema.GestionClinica)]
+    [Authorize(Roles = RolesSistema.Todos)]
     public async Task<IActionResult> GetTurnos(
         [FromQuery] DateTime? fechaDesde,
         [FromQuery] DateTime? fechaHasta,
@@ -47,6 +50,15 @@ public class TurnosApiController : ControllerBase
     {
         if (pageNumber < 1) pageNumber = 1;
         if (pageSize < 1) pageSize = 20;
+
+        if (User.IsInRole(RolesSistema.Medico))
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user?.MedicoId != null)
+            {
+                medicoId = user.MedicoId.Value;
+            }
+        }
 
         var query = _context.Turnos
             .Include(t => t.Medico)
@@ -114,6 +126,81 @@ public class TurnosApiController : ControllerBase
         });
     }
 
+    [HttpGet("{id:int}")]
+    [Authorize(Roles = RolesSistema.Todos)]
+    public async Task<IActionResult> GetTurno(int id)
+    {
+        var t = await _context.Turnos
+            .Include(t => t.Medico)
+            .Include(t => t.Paciente)
+            .Include(t => t.Consultorio)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.TurnoId == id);
+
+        if (t == null)
+        {
+            return NotFound(ApiResponseDto.Fail("Turno no encontrado."));
+        }
+
+        var dto = new TurnoListDto
+        {
+            TurnoId = t.TurnoId,
+            FechaHoraInicio = t.FechaHoraInicio,
+            FechaHoraFin = t.FechaHoraFin,
+            Estado = t.Estado,
+            MotivoConsulta = t.MotivoConsulta,
+            PacienteId = t.PacienteId,
+            PacienteNombre = t.Paciente != null ? $"{t.Paciente.Apellido} {t.Paciente.Nombre}" : null,
+            MedicoId = t.MedicoId,
+            MedicoNombre = t.Medico != null ? $"{t.Medico.Apellido} {t.Medico.Nombre}" : "Sin médico",
+            ConsultorioId = t.ConsultorioId,
+            ConsultorioNombre = t.Consultorio != null ? t.Consultorio.Nombre : null,
+            ConsultaMedicaId = t.ConsultaMedicaId
+        };
+
+        return Ok(dto);
+    }
+
+    [HttpPost]
+    [Authorize(Roles = RolesSistema.AdministradorYRRHH)]
+    public async Task<IActionResult> CrearTurno([FromBody] TurnoCrearDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        var turno = new Turno
+        {
+            MedicoId = dto.MedicoId,
+            PacienteId = dto.PacienteId,
+            FechaHoraInicio = dto.FechaHoraInicio,
+            FechaHoraFin = dto.FechaHoraFin,
+            MotivoConsulta = dto.MotivoConsulta,
+            Estado = dto.Estado ?? EstadoTurno.Disponible,
+            ConsultorioId = dto.ConsultorioId
+        };
+
+        _context.Turnos.Add(turno);
+        await _context.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetTurno), new { id = turno.TurnoId }, ApiResponseDto.Ok("Turno creado con éxito.", turno));
+    }
+
+    [HttpPatch("{id:int}/asignar")]
+    [HttpPost("{id:int}/asignar")]
+    [Authorize(Roles = RolesSistema.AdministradorYRecepcion)]
+    public async Task<IActionResult> AsignarTurnoPorId(int id, [FromBody] AsignarPacienteRequestDto dto)
+    {
+        var model = new AsignarTurnoDto
+        {
+            TurnoId = id,
+            PacienteId = dto.PacienteId,
+            MotivoConsulta = dto.MotivoConsulta
+        };
+        return await AsignarTurno(model);
+    }
+
     [HttpPost("asignar")]
     [Authorize(Roles = RolesSistema.AdministradorYRecepcion)]
     public async Task<IActionResult> AsignarTurno([FromBody] AsignarTurnoDto dto)
@@ -158,6 +245,7 @@ public class TurnosApiController : ControllerBase
     }
 
     [HttpPut("{id:int}/estado")]
+    [HttpPatch("{id:int}/estado")]
     [Authorize(Roles = RolesSistema.CalendarioAcceso)]
     public async Task<IActionResult> CambiarEstadoTurno(int id, [FromBody] CambiarEstadoDto dto)
     {
@@ -178,6 +266,27 @@ public class TurnosApiController : ControllerBase
             $"Turno ID: {id} -> Nuevo Estado: {dto.NuevoEstado}");
 
         return Ok(ApiResponseDto.Ok("Estado de turno actualizado.", new { ConsultaMedicaId = consultaId }));
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = RolesSistema.AdministradorYRecepcion)]
+    public async Task<IActionResult> CancelarTurno(int id)
+    {
+        var turno = await _context.Turnos.FindAsync(id);
+        if (turno == null)
+        {
+            return NotFound(ApiResponseDto.Fail("Turno no encontrado."));
+        }
+
+        turno.Estado = EstadoTurno.Cancelado;
+        await _context.SaveChangesAsync();
+
+        await _bitacora.RegistrarAccionAsync(
+            User.Identity?.Name ?? "Sistema",
+            "Canceló turno",
+            $"Turno ID: {id} fue cancelado.");
+
+        return Ok(ApiResponseDto.Ok("Turno cancelado exitosamente."));
     }
 
     [HttpPost("generar")]

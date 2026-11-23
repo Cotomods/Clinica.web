@@ -24,6 +24,7 @@ public class TurnoListDto
     public string? ConsultorioNombre { get; set; }
 
     public int? ConsultaMedicaId { get; set; }
+    public bool TieneConsulta => ConsultaMedicaId.HasValue;
 }
 
 public class AsignarTurnoDto
@@ -44,4 +45,34 @@ public class CambiarEstadoDto
     public EstadoTurno NuevoEstado { get; set; }
 
     public string? MotivoConsulta { get; set; }
+}
+
+public class AsignarPacienteRequestDto
+{
+    [Required]
+    public int PacienteId { get; set; }
+
+    [StringLength(200, ErrorMessage = "El motivo no puede superar los 200 caracteres.")]
+    public string? MotivoConsulta { get; set; }
+}
+
+public class TurnoCrearDto
+{
+    [Required]
+    public int MedicoId { get; set; }
+
+    public int? PacienteId { get; set; }
+
+    [Required]
+    public DateTime FechaHoraInicio { get; set; }
+
+    [Required]
+    public DateTime FechaHoraFin { get; set; }
+
+    [StringLength(200)]
+    public string? MotivoConsulta { get; set; }
+
+    public EstadoTurno? Estado { get; set; }
+
+    public int? ConsultorioId { get; set; }
 }
