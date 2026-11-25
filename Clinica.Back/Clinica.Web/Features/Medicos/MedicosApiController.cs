@@ -134,7 +134,7 @@ public class MedicosApiController : ControllerBase
             "Creó médico",
             $"Médico: {medico.Apellido} {medico.Nombre} - Matrícula: {medico.Matricula}");
 
-        return CreatedAtAction(nameof(GetMedicoById), new { id = medico.MedicoId }, medico);
+        return CreatedAtAction(nameof(GetMedicoById), new { id = medico.MedicoId }, ApiResponseDto.Ok("Médico registrado exitosamente.", new { medico.MedicoId, medico.Nombre, medico.Apellido }));
     }
 
     [HttpPut("{id:int}")]

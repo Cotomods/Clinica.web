@@ -26,6 +26,138 @@ public class ConsultasApiController : ControllerBase
         _bitacora = bitacora;
     }
 
+    [HttpGet("por-turno/{turnoId:int}")]
+    public async Task<IActionResult> GetConsultaPorTurno(int turnoId)
+    {
+        var turno = await _context.Turnos
+            .Include(t => t.Paciente)
+            .Include(t => t.Medico)
+            .Include(t => t.ConsultaMedica)
+                .ThenInclude(c => c!.Diagnosticos)
+            .Include(t => t.ConsultaMedica)
+                .ThenInclude(c => c!.Recetas)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.TurnoId == turnoId);
+
+        if (turno == null)
+        {
+            return NotFound(ApiResponseDto.Fail("Turno no encontrado."));
+        }
+
+        if (turno.ConsultaMedica == null)
+        {
+            return NotFound(ApiResponseDto.Fail("El turno no tiene consulta médica registrada."));
+        }
+
+        var c = turno.ConsultaMedica;
+        return Ok(new
+        {
+            c.ConsultaMedicaId,
+            c.FechaConsulta,
+            MotivoConsulta = c.MotivoConsulta,
+            Sintomas = c.Anamnesis,
+            DiagnosticoGeneral = c.ExamenFisico,
+            Tratamiento = c.Indicaciones,
+            Observaciones = c.NotasInternas,
+            Diagnosticos = c.Diagnosticos.Select(d => new { d.DiagnosticoId, d.Codigo, d.Descripcion }),
+            Recetas = c.Recetas.Select(r => new { r.RecetaId, r.Medicamento, r.Dosis, r.Frecuencia, r.Duracion })
+        });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> GuardarConsulta([FromBody] GuardarConsultaRequestDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        var turno = await _context.Turnos
+            .Include(t => t.ConsultaMedica)
+                .ThenInclude(c => c!.Diagnosticos)
+            .Include(t => t.ConsultaMedica)
+                .ThenInclude(c => c!.Recetas)
+            .FirstOrDefaultAsync(t => t.TurnoId == dto.TurnoId);
+
+        if (turno == null)
+        {
+            return NotFound(ApiResponseDto.Fail("Turno no encontrado."));
+        }
+
+        if (turno.PacienteId == null)
+        {
+            return BadRequest(ApiResponseDto.Fail("El turno no tiene paciente asignado."));
+        }
+
+        ConsultaMedica consulta;
+        if (turno.ConsultaMedica != null)
+        {
+            consulta = turno.ConsultaMedica;
+            consulta.MotivoConsulta = dto.MotivoConsulta.Trim();
+            consulta.Anamnesis = dto.Sintomas?.Trim();
+            consulta.ExamenFisico = dto.DiagnosticoGeneral?.Trim();
+            consulta.Indicaciones = dto.Tratamiento?.Trim();
+            consulta.NotasInternas = dto.Observaciones?.Trim();
+
+            _context.Diagnosticos.RemoveRange(consulta.Diagnosticos);
+            _context.Recetas.RemoveRange(consulta.Recetas);
+        }
+        else
+        {
+            consulta = new ConsultaMedica
+            {
+                PacienteId = turno.PacienteId.Value,
+                MedicoId = turno.MedicoId,
+                FechaConsulta = DateTime.Now,
+                MotivoConsulta = dto.MotivoConsulta.Trim(),
+                Anamnesis = dto.Sintomas?.Trim(),
+                ExamenFisico = dto.DiagnosticoGeneral?.Trim(),
+                Indicaciones = dto.Tratamiento?.Trim(),
+                NotasInternas = dto.Observaciones?.Trim()
+            };
+            _context.ConsultasMedicas.Add(consulta);
+        }
+
+        foreach (var d in dto.Diagnosticos)
+        {
+            if (!string.IsNullOrWhiteSpace(d.Descripcion))
+            {
+                consulta.Diagnosticos.Add(new Diagnostico
+                {
+                    Codigo = d.Codigo?.Trim(),
+                    Descripcion = d.Descripcion.Trim()
+                });
+            }
+        }
+
+        foreach (var r in dto.Recetas)
+        {
+            if (!string.IsNullOrWhiteSpace(r.Medicamento))
+            {
+                consulta.Recetas.Add(new Receta
+                {
+                    Medicamento = r.Medicamento.Trim(),
+                    Dosis = r.Dosis?.Trim(),
+                    Frecuencia = r.Frecuencia?.Trim(),
+                    Duracion = r.Duracion?.Trim()
+                });
+            }
+        }
+
+        await _context.SaveChangesAsync();
+
+        turno.ConsultaMedicaId = consulta.ConsultaMedicaId;
+        turno.Estado = EstadoTurno.Atendido;
+        await _context.SaveChangesAsync();
+
+        await _bitacora.RegistrarAccionAsync(
+            User.Identity?.Name ?? "Sistema",
+            "Atención médica registrada",
+            $"Consulta ID: {consulta.ConsultaMedicaId} para Turno ID: {turno.TurnoId}");
+
+        return Ok(ApiResponseDto.Ok("Consulta médica guardada exitosamente.", new { consultaId = consulta.ConsultaMedicaId }));
+    }
+
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetConsulta(int id)
     {

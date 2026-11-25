@@ -30,3 +30,20 @@ public class RecetaCreateDto
     public string? Frecuencia { get; set; }
     public string? Duracion { get; set; }
 }
+
+public class GuardarConsultaRequestDto
+{
+    [Required]
+    public int TurnoId { get; set; }
+
+    [Required(ErrorMessage = "El motivo de la consulta es obligatorio.")]
+    public string MotivoConsulta { get; set; } = string.Empty;
+
+    public string? Sintomas { get; set; }
+    public string? DiagnosticoGeneral { get; set; }
+    public string? Tratamiento { get; set; }
+    public string? Observaciones { get; set; }
+
+    public List<DiagnosticoCreateDto> Diagnosticos { get; set; } = new();
+    public List<RecetaCreateDto> Recetas { get; set; } = new();
+}

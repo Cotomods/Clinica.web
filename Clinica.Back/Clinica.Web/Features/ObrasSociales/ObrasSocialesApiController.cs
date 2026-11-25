@@ -81,7 +81,7 @@ public class ObrasSocialesApiController : ControllerBase
             "Creó obra social",
             $"Obra Social: {os.Nombre}");
 
-        return CreatedAtAction(nameof(GetById), new { id = os.ObraSocialId }, os);
+        return CreatedAtAction(nameof(GetById), new { id = os.ObraSocialId }, ApiResponseDto.Ok("Obra social registrada exitosamente.", new { os.ObraSocialId, os.Nombre }));
     }
 
     [HttpPut("{id:int}")]
