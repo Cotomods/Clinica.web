@@ -1,7 +1,9 @@
 using Clinica.Domain.Constantes;
 using Clinica.Infrastructure.Data;
 using Clinica.Infrastructure.Identity;
+using Clinica.Web.Features.Common;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.Data.SqlClient;
@@ -26,45 +28,34 @@ var connectionString = Environment.GetEnvironmentVariable("CLINICA_DB_CONNECTION
 builder.Services.AddDbContext<ClinicaDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-// Identity + Roles
-builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
+// Identity + Roles (API sin UI Razor heredada)
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
         options.SignIn.RequireConfirmedAccount = false;
         options.User.RequireUniqueEmail = true;
     })
-    .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<ClinicaDbContext>();
+    .AddEntityFrameworkStores<ClinicaDbContext>()
+    .AddDefaultTokenProviders();
 
-// Configurar ruta de login personalizada y evitar exponer las páginas de registro/recuperación de contraseña
+// Respuestas HTTP 401/403 JSON sin redirecciones a vistas MVC heredadas
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.LoginPath = "/Account/Login";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
     options.Events.OnRedirectToLogin = context =>
     {
-        if (context.Request.Path.StartsWithSegments("/api"))
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            return Task.CompletedTask;
-        }
-        context.Response.Redirect(context.RedirectUri);
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
         return Task.CompletedTask;
     };
     options.Events.OnRedirectToAccessDenied = context =>
     {
-        if (context.Request.Path.StartsWithSegments("/api"))
-        {
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return Task.CompletedTask;
-        }
-        context.Response.Redirect(context.RedirectUri);
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
         return Task.CompletedTask;
     };
 });
 
-builder.Services.AddRazorPages();
-
-// Exigir usuario autenticado por defecto en controladores MVC y serializar Enums como string en la API
-builder.Services.AddControllersWithViews(options =>
+// Exigir usuario autenticado por defecto en controladores API y serializar Enums como string
+builder.Services.AddControllers(options =>
 {
     var policy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
@@ -81,15 +72,24 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddScoped<Clinica.Web.Services.IBitacoraService, Clinica.Web.Services.BitacoraService>();
 builder.Services.AddScoped<Clinica.Web.Services.ITurnosService, Clinica.Web.Services.TurnosService>();
 
-// Configurar CORS para permitir que el cliente React (Vite) se comunique con la API en desarrollo
+// Configurar CORS desde configuración (orígenes explícitos para React)
+var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+if (configuredOrigins.Length == 0 && builder.Environment.IsDevelopment())
+{
+    configuredOrigins = new[] { "http://localhost:3000", "http://localhost:5173" };
+}
+
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowViteDev", policy =>
+    options.AddPolicy("FrontendCors", policy =>
     {
-        policy.WithOrigins("http://localhost:3000", "http://localhost:5173")
-              .AllowAnyHeader()
-              .AllowAnyMethod()
-              .AllowCredentials();
+        if (configuredOrigins.Length > 0)
+        {
+            policy.WithOrigins(configuredOrigins)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod()
+                  .AllowCredentials();
+        }
     });
 });
 
@@ -130,51 +130,52 @@ using (var scope = app.Services.CreateScope())
     SeedIdentity(roleManager, userManager, configuration);
 }
 
-// Configuración del pipeline HTTP
+// Manejo global de excepciones en formato JSON (API REST)
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        var exceptionFeature = context.Features.Get<IExceptionHandlerFeature>();
+        var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("GlobalExceptionHandler");
+        if (exceptionFeature?.Error != null)
+        {
+            logger.LogError(exceptionFeature.Error, "Error no controlado procesando {Method} {Path}", context.Request.Method, context.Request.Path);
+        }
+
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsJsonAsync(ApiResponseDto.Fail("Ocurrió un error interno en el servidor."));
+    });
+});
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
     app.UseHttpsRedirection();
 }
 app.UseStaticFiles();
 
-// Habilitar Swagger y su interfaz web interactiva
-app.UseSwagger();
-app.UseSwaggerUI(c =>
+// Habilitar Swagger y su interfaz web interactiva en desarrollo o si se habilita por configuración
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
-    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Clínica API v1");
-    c.RoutePrefix = "swagger";
-});
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Clínica API v1");
+        c.RoutePrefix = "swagger";
+    });
+}
 
 app.UseRouting();
 
-app.UseCors("AllowViteDev");
+app.UseCors("FrontendCors");
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
-// Ruta corta para el calendario de turnos: /Calendario
-app.MapControllerRoute(
-    name: "calendario",
-    pattern: "Calendario/{medicoId?}",
-    defaults: new { controller = "Calendario", action = "Index" });
-
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
-
-app.MapRazorPages();
-
-// Bloquear directamente las URLs de registro y recuperación de contraseña públicas de Identity
-app.MapGet("/Identity/Account/Register", () => Results.NotFound());
-app.MapPost("/Identity/Account/Register", () => Results.NotFound());
-app.MapGet("/Identity/Account/ForgotPassword", () => Results.NotFound());
-app.MapPost("/Identity/Account/ForgotPassword", () => Results.NotFound());
-
-// Soporte para cliente SPA (React) en /app o fallback general
+// Soporte para cliente SPA (React) compilado en wwwroot/app
 app.MapFallbackToFile("app/{*path:nonfile}", "app/index.html");
 
 app.Run();
