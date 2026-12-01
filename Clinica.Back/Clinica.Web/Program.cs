@@ -175,9 +175,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// Soporte para cliente SPA (React) compilado en wwwroot/app
-app.MapFallbackToFile("app/{*path:nonfile}", "app/index.html");
-
 app.Run();
 
 // Crea la base de datos si no existe (cuando el provider es relacional) y luego aplica migraciones.
