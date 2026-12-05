@@ -42,6 +42,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
     options.Events.OnRedirectToLogin = context =>
     {
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -127,7 +130,7 @@ using (var scope = app.Services.CreateScope())
     // Seed de roles y usuario administrador inicial
     var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
-    SeedIdentity(roleManager, userManager, configuration);
+    SeedIdentity(roleManager, userManager, configuration, app.Environment.IsDevelopment());
 }
 
 // Manejo global de excepciones en formato JSON (API REST)
@@ -153,6 +156,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
     app.UseHttpsRedirection();
 }
+app.UseDefaultFiles();
 app.UseStaticFiles();
 
 // Habilitar Swagger y su interfaz web interactiva en desarrollo o si se habilita por configuración
@@ -174,6 +178,28 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Servir SPA React desde wwwroot si existe index.html (despliegue unificado), sin interceptar /api ni /swagger
+app.MapFallback(async context =>
+{
+    if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/swagger"))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        await context.Response.WriteAsJsonAsync(ApiResponseDto.Fail("Recurso no encontrado."));
+        return;
+    }
+
+    var webRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+    var indexPath = Path.Combine(webRoot, "index.html");
+    if (File.Exists(indexPath))
+    {
+        context.Response.ContentType = "text/html; charset=utf-8";
+        await context.Response.SendFileAsync(indexPath);
+        return;
+    }
+
+    context.Response.StatusCode = StatusCodes.Status404NotFound;
+});
 
 app.Run();
 
@@ -212,7 +238,7 @@ static void EnsureDatabaseCreatedAndMigrated<TContext>(IServiceProvider services
 }
 
 // Seed de roles y usuario admin configurado
-static void SeedIdentity(RoleManager<IdentityRole> roleManager, UserManager<ApplicationUser> userManager, IConfiguration configuration)
+static void SeedIdentity(RoleManager<IdentityRole> roleManager, UserManager<ApplicationUser> userManager, IConfiguration configuration, bool isDevelopment)
 {
     foreach (var rol in RolesSistema.ListaRoles)
     {
@@ -222,9 +248,14 @@ static void SeedIdentity(RoleManager<IdentityRole> roleManager, UserManager<Appl
         }
     }
 
-    // Credenciales del administrador inicial (leídas desde configuración con fallback)
-    var adminEmail = configuration["AdminInicial:Email"] ?? "admin@clinica.local";
-    var adminPassword = configuration["AdminInicial:Contrasena"] ?? "Admin123!";
+    // En producción solo se crea el administrador inicial si se configuran credenciales explícitas por entorno/secretos
+    var adminEmail = configuration["AdminInicial:Email"] ?? (isDevelopment ? "admin@clinica.local" : null);
+    var adminPassword = configuration["AdminInicial:Contrasena"] ?? (isDevelopment ? "Admin123!" : null);
+
+    if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminPassword))
+    {
+        return;
+    }
 
     var adminUser = userManager.FindByEmailAsync(adminEmail).GetAwaiter().GetResult();
     if (adminUser == null)
@@ -244,9 +275,12 @@ static void SeedIdentity(RoleManager<IdentityRole> roleManager, UserManager<Appl
     }
     else
     {
-        // Asegurar que la contraseña coincida con la configuración
-        var token = userManager.GeneratePasswordResetTokenAsync(adminUser).GetAwaiter().GetResult();
-        userManager.ResetPasswordAsync(adminUser, token, adminPassword).GetAwaiter().GetResult();
+        if (isDevelopment)
+        {
+            var token = userManager.GeneratePasswordResetTokenAsync(adminUser).GetAwaiter().GetResult();
+            userManager.ResetPasswordAsync(adminUser, token, adminPassword).GetAwaiter().GetResult();
+        }
+
         if (!userManager.IsInRoleAsync(adminUser, RolesSistema.Administrador).GetAwaiter().GetResult())
         {
             userManager.AddToRoleAsync(adminUser, RolesSistema.Administrador).GetAwaiter().GetResult();

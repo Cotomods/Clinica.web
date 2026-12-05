@@ -5,52 +5,94 @@ on:
     branches:
       - master
       - main
+  workflow_dispatch:
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout código
+    - name: Checkout Backend (Clinica.web)
       uses: actions/checkout@v4
+      with:
+        path: backend
+
+    - name: Checkout Frontend (Clinica-Web-Front)
+      uses: actions/checkout@v4
+      with:
+        repository: agluee123/Clinica-Web-Front
+        ref: feat/ajustes-estructura
+        path: frontend
+        token: ${{ secrets.FRONT_REPO_TOKEN || '' }}
 
     - name: Setup .NET 8
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: 8.0.x
 
-    - name: Inyectar Cadena de Conexión de Producción
+    - name: Setup Node.js 22
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: npm
+        cache-dependency-path: frontend/package-lock.json
+
+    - name: Compilar Frontend React (Producción)
+      working-directory: frontend
       run: |
-        cat << 'EOF' > Clinica.Back/Clinica.Web/appsettings.Production.json
-        {
-          "ConnectionStrings": {
-            "ClinicaDb": "${{ secrets.PROD_DB_CONNECTION }}"
-          },
-          "Logging": {
-            "LogLevel": {
-              "Default": "Warning",
-              "Microsoft.AspNetCore": "Warning"
-            }
-          },
-          "AllowedHosts": "*"
+        npm ci
+        npm run build
+
+    - name: Inyectar Configuración de Producción
+      env:
+        PROD_DB_CONNECTION: ${{ secrets.PROD_DB_CONNECTION }}
+        ALLOWED_HOSTS: ${{ secrets.ALLOWED_HOSTS }}
+        ADMIN_INITIAL_EMAIL: ${{ secrets.ADMIN_INITIAL_EMAIL }}
+        ADMIN_INITIAL_PASSWORD: ${{ secrets.ADMIN_INITIAL_PASSWORD }}
+      run: |
+        python3 - << 'PY'
+        import json, os
+
+        config = {
+            "ConnectionStrings": {
+                "ClinicaDb": os.environ["PROD_DB_CONNECTION"]
+            },
+            "Logging": {
+                "LogLevel": {
+                    "Default": "Warning",
+                    "Microsoft.AspNetCore": "Warning"
+                }
+            },
+            "AllowedHosts": os.environ.get("ALLOWED_HOSTS") or "*"
         }
-        EOF
 
-    - name: Restaurar dependencias
-      run: dotnet restore Clinica.Back/Clinica.Web/Clinica.Web.csproj
+        admin_email = os.environ.get("ADMIN_INITIAL_EMAIL")
+        admin_pass = os.environ.get("ADMIN_INITIAL_PASSWORD")
+        if admin_email and admin_pass:
+            config["AdminInicial"] = {
+                "Email": admin_email,
+                "Contrasena": admin_pass
+            }
 
-    - name: Compilar (Publish Self-Contained 32-bits)
-      run: dotnet publish Clinica.Back/Clinica.Web/Clinica.Web.csproj -c Release -r win-x86 --self-contained true -o ./publish
+        with open("backend/Clinica.Back/Clinica.Web/appsettings.Production.json", "w", encoding="utf-8") as f:
+            json.dump(config, f, indent=2)
+        PY
 
-    - name: Configurar web.config para diagnóstico en DonWeb
+    - name: Restaurar dependencias Backend
+      run: dotnet restore backend/Clinica.Back/Clinica.Web/Clinica.Web.csproj
+
+    - name: Compilar Backend (Publish Self-Contained 32-bits)
+      run: dotnet publish backend/Clinica.Back/Clinica.Web/Clinica.Web.csproj -c Release -r win-x86 --self-contained true -o ./publish
+
+    - name: Integrar SPA React en wwwroot de publicación
       run: |
-        # Habilitar logs detallados
-        sed -i 's/stdoutLogEnabled="false"/stdoutLogEnabled="true"/g' ./publish/web.config
-        # Cambiar el modelo de hosting a OutOfProcess
+        mkdir -p ./publish/wwwroot
+        cp -r ./frontend/dist/* ./publish/wwwroot/
+
+    - name: Configurar web.config para DonWeb (OutOfProcess, sin stdout logs expuestos)
+      run: |
         sed -i 's/hostingModel="inprocess"/hostingModel="OutOfProcess"/g' ./publish/web.config
-        # Crear la carpeta de logs
-        mkdir -p ./publish/logs
-        touch ./publish/logs/empty.txt
+        sed -i 's/stdoutLogEnabled="true"/stdoutLogEnabled="false"/g' ./publish/web.config
 
     - name: Detener aplicación (app_offline.htm)
       run: |
