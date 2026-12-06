@@ -112,4 +112,11 @@ jobs:
     - name: Reiniciar aplicación (Eliminar app_offline.htm)
       if: always()
       run: |
+        set +e
         curl -Q "-DELE /public_html/app_offline.htm" ftp://${{ secrets.FTP_SERVER }}/ --user "${{ secrets.FTP_USERNAME }}:${{ secrets.FTP_PASSWORD }}"
+        STATUS=$?
+        if [ $STATUS -eq 21 ]; then
+          echo "app_offline.htm ya había sido eliminado durante la sincronización FTP."
+          exit 0
+        fi
+        exit $STATUS
