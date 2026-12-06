@@ -21,9 +21,9 @@ jobs:
       uses: actions/checkout@v4
       with:
         repository: agluee123/Clinica-Web-Front
-        ref: feat/ajustes-estructura
+        ref: main
         path: frontend
-        token: ${{ secrets.FRONT_REPO_TOKEN || '' }}
+        token: ${{ secrets.FRONT_REPO_TOKEN || github.token }}
 
     - name: Setup .NET 8
       uses: actions/setup-dotnet@v4
